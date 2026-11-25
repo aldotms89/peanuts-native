@@ -62,7 +62,7 @@ class Keep(unittest.TestCase):
         for rel, n in (('ui/Library.java', 2), ('ui/GameSheet.java', 1), ('ui/LibraryScanner.java', 1)):
             self.assertEqual(src(rel).count('PeanutsPrefs.homeFor('), n, rel)
         scan = between(src('ui/LibraryScanner.java'), 'List<Title> scan() {', '\n    }\n')
-        self.assertIn('walk(root, sources, seen)', scan, 'a folder inside another: each file once')
+        self.assertIn('walk(root, builds, sources, seen)', scan, 'a folder inside another: each file once')
         share = src('build/BuildLogShare.java')
         self.assertIn('for (String gd : dev.peanuts.PeanutsPrefs.gameDirs(c)) {', share)
 

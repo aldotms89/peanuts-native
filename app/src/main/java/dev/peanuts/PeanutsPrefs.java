@@ -356,8 +356,8 @@ public final class PeanutsPrefs {
     @SuppressWarnings("deprecation")
     private static SharedPreferences besidePrefs(Context c) { return c.getSharedPreferences("peanuts_beside", Context.MODE_MULTI_PROCESS); }
 
-    /** The roots the library scans: the game folders first, then the update and DLC folders, then the build folders (walked the same two levels deep, so their
-     *  {@code <title ID>/<name>.nup} entries are found); a folder in two lists once */
+    /** The roots the library scans: game, update and DLC folders up to 12 levels deep, then build folders up to two levels deep for their
+     *  {@code <title ID>/<name>.nup} entries. Each root has its own folder budget. A build folder always uses the shorter walk. */
     public static List<File> roots(Context c) {
         List<String> all = new ArrayList<>(gameDirs(c));
         all.addAll(addonDirs(c));

@@ -7,8 +7,8 @@ games on a microSD card or free up storage. How a game is built is on [Building 
 
 ### Where does the app look for my games?
 
-In every folder listed in Settings › Library: each **Game folder**, **Update and DLC folder** and **Build folder**, and in
-each of them up to two folders deep. It finds `.nsp`, `.xci`, `.nsz`, `.xcz` and `.nup` files and dump folders. A dump folder
+In Settings › Library, the app searches each **Game folder** and **Update and DLC folder** up to 12 folders deep.
+It searches each **Build folder** up to two folders deep. Each search covers up to 4,096 subfolders. It finds `.nsp`, `.xci`, `.nsz`, `.xcz` and `.nup` files and dump folders. A dump folder
 can be in any of these layouts:
 
 - the dump tools' layout, with `base/` and `updates/<version>/`;
@@ -20,8 +20,8 @@ A dump folder's version is its `updates/<version>/`, else the version its `main`
 shows as that update. Build starts from `base/` or `updates/<version>/` only: for one version's folder, make a folder named
 `base` in it, move `exefs` and `romfs` into it, then tap **Rescan**.
 
-Updates and DLC are matched to their game by title ID, wherever they are in these folders. A file deeper than two folders is
-not found: move it up, or add its own folder in Settings › Library.
+Updates and DLC are matched to their game by title ID, wherever they are in these folders. If the app misses a file because of the depth or folder limit,
+move it up or add its own folder in Settings › Library.
 
 The app skips mods made for other emulators: folders named `mods`, `load` or `atmosphere`, and a version's folder whose
 `exefs` lacks `main`, `main.npdm` or `sdk`. To use a mod here, add it on the game's page: see

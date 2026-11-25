@@ -24,7 +24,7 @@ Settings › Help › **Readiness check** shows the same under **All files acces
 The scan did not find it. Check, quickest first:
 
 1. Tap Settings › Library › **Rescan**: it reads the folders again, for files you added while the app was open.
-2. Is the file in a folder listed in Settings › Library? Each folder is read two folders deep. A file deeper than that is not found: move it up, or add the folder it is in with **Add folder**.
+2. Is the file in a folder listed in Settings › Library? The app searches up to 12 folders deep for games, updates and DLC, and two deep for builds. It checks up to 4,096 subfolders per listed folder. If a file falls outside those limits, move it up or use **Add folder** to add its folder.
 3. Is it a file the app reads? `.nsp`, `.xci`, `.nsz`, `.xcz`, `.nup`, or a dump folder in a layout the app knows ([Your library](../faq/library.md)).
 4. Is it in a folder the scan skips? It does not go into folders named `mods`, `load` or `atmosphere`, nor into a folder whose name starts with a dot. A folder with `exefs` at its top whose `exefs` lacks the game's `main`, `main.npdm` or `sdk` is taken for a mod, not for the game.
 5. Is file access allowed? See [Home shows "Allow file access"](#home-shows-allow-file-access).

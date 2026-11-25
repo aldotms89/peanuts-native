@@ -228,14 +228,14 @@ class Logic(unittest.TestCase):
                       'b,0100152000022000,0,' + str(d / 'deleted.nsp'), 'u,0100152000022800,196608,' + str(f['up3_nsp']))
         self.assertEqual(p['missing'], 'Import again makes the .nup from your game files, and not all of them were found. Missing: the base game\'s file (an .nsp, .nsz, .xci or .xcz '
                          'file); an update as new as the one the .nup has (v4; up3.nsp is v3); 1 of the DLC the .nup has (0100152000023001). Looked in '
-                         f'{d}, {other}, two folders deep, and at the files added on the game page. Put the files back, or set their folders in Settings › Library, '
+                         f'{d}, {other}, up to 12 folders deep (2 in build folders), up to 4,096 folders per root, and at the files added on the game page. Put the files back, or set their folders in Settings › Library, '
                          'then tap Import again. Nothing was changed.')
         self.assertEqual(p['update'], 'null', 'an older update is not taken: the game would go back a version')
 
     def test_the_nup_s_update_must_be_found(self):
         d, f = self.files('noup', game_nup=1, base_nsp=1)
         p = self.plan(f['game_nup'], 500 * MB, None, [], 'u,0100152000022800,262144,-', 'b,0100152000022000,0,' + str(f['base_nsp']))
-        self.assertIn('Missing: the update the .nup has (v4). Looked in no folder (none is set in Settings › Library), two folders deep', p['missing'])
+        self.assertIn('Missing: the update the .nup has (v4). Looked in no folder (none is set in Settings › Library), up to 12 folders deep (2 in build folders), up to 4,096 folders per root', p['missing'])
 
     def test_a_file_named_for_its_title_only_counts_as_found(self):   # no importer probe: the version is 0, the file is taken
         d, f = self.files('unknown', game_nup=1, base_nsp=1, up_nsp=1)

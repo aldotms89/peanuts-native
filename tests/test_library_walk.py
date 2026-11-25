@@ -26,10 +26,11 @@ public final class LibraryWalkTest {
         Map<Long, Map<String, String>> builds = new LinkedHashMap<>();   // the game's builds: <version>=<main's build ID> arguments
         for (int i = 1; i < a.length; i++) { String[] kv = a[i].split("=", 2); builds.put(Long.parseLong(kv[0]), Collections.singletonMap("main", kv[1])); }
         int cut = root.getPath().length() + 1;
-        LibraryWalk.walk(root, 0, new LibraryWalk.Sink() {
+        File build = new File(System.getProperty("build", "unused"));
+        if (!LibraryWalk.walk(root, Collections.singleton(build), new LibraryWalk.Sink() {
             public void dump(File d) { System.out.println("dump " + LibraryWalk.versionOf(LibraryWalk.mainBuildId(d), builds) + " " + d.getPath().substring(cut).replace('\\', '/')); }
             public void file(File f) { System.out.println("file " + f.getPath().substring(cut).replace('\\', '/')); }
-        });
+        })) System.out.println("limit");
     }
 }
 '''
@@ -146,6 +147,51 @@ class Walk(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
+    def test_nested_sources_and_depth_limit(self):
+        root = Path(self.tmp.name) / 'nested'
+        deep = 'Games/Publisher/Series/Title'
+        cap = '/'.join(['nested'] * 12)
+        files = [f'{deep}/Updates/game.nup', 'Games/Android/game.nsp', f'{cap}/game.xci']
+        dump = f'{deep}/Dump'
+        for rel in [*files, f'{dump}/base/exefs/main', f'{dump}/romfs/ignored.nsp',
+                    'Android/ignored.nsp', 'DCIM/ignored.nsp', f'{cap}/extra/ignored.nsp']:
+            f = root / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.touch()
+        try:
+            (root / 'Games/back').symlink_to(root, target_is_directory=True)
+        except (NotImplementedError, OSError):
+            pass
+        out = subprocess.check_output(['java', '-cp', str(self.classes), 'dev.peanuts.ui.LibraryWalkTest', str(root)],
+                                      text=True, timeout=10)
+        self.assertCountEqual(out.splitlines(), [f'dump -1 {dump}', *(f'file {f}' for f in files)])
+
+    def test_build_root_excludes_incremental_checks(self):
+        root = Path(self.tmp.name) / 'collection'
+        build = root / 'Build'
+        title = '01000EA014150000'
+        for rel in [f'{title}/game.nup', 'a/b/ok.nup', 'a/b/c/deep.nup',
+                    f'Tests/{title}/full/{title}/game.nup', f'Tests/{title}/games/game.nsp']:
+            f = build / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.touch()
+        for folder, expected in [(build, [f'file {title}/game.nup', 'file a/b/ok.nup']), (root, [])]:
+            out = subprocess.check_output(['java', f'-Dbuild={build}', '-cp', str(self.classes),
+                                           'dev.peanuts.ui.LibraryWalkTest', str(folder)], text=True)
+            self.assertCountEqual(out.splitlines(), expected)
+
+    def test_budget_stops_the_whole_walk(self):
+        root = Path(self.tmp.name) / 'wide'
+        root.mkdir()
+        for i in range(4097):
+            (root / f'{i:04}').mkdir()
+        (root / '4095/last.nsp').touch()
+        (root / '4096/beyond.nsp').touch()
+        (root / 'z.nsp').touch()
+        out = subprocess.check_output(['java', '-cp', str(self.classes), 'dev.peanuts.ui.LibraryWalkTest', str(root)],
+                                      text=True, timeout=30)
+        self.assertEqual(out.splitlines(), ['file 4095/last.nsp', 'limit'])
+
     def test_mods_are_no_dumps(self):
         self.assertEqual(sorted(self.dumps), DUMPS, 'only the real dump folders, each once, as the dump and not one of its versions')
 
@@ -190,7 +236,7 @@ class Source(unittest.TestCase):
 
     def test_the_scanner_walks_with_it(self):
         s = (UI / 'LibraryScanner.java').read_text(encoding='utf-8')
-        self.assertIn('LibraryWalk.walk(root, 0,', s)
+        self.assertIn('LibraryWalk.walk(root, builds,', s)
         self.assertNotIn('boolean isDump(File', s, 'one dump rule, LibraryWalk\'s')
         self.assertNotIn('listFiles();', s.split('LibraryWalk.walk(')[0].split('// ---- The walk ----')[-1], 'no walk of its own')
         # a dump folder with no updates/<version> takes its main's build's version (GitHub issue #370)

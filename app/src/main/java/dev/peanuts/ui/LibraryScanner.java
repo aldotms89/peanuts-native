@@ -31,7 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The library: every game in the roots (the game folder, then the update and DLC folders; each walked two levels deep) as *.nsp, *.xci, *.nsz, *.xcz, *.nup or a dump folder
+ * The library: every game in the roots (the game folder, then the update and DLC folders; including nested folders) as *.nsp, *.xci, *.nsz, *.xcz, *.nup or a dump folder
  * (a version with exefs/main in a layout upstream's DumpLayout reads; mods left out: LibraryWalk), grouped by the base game's title ID, with a status per title.
  * <p>
  * An NSP/XCI's titles come from the importer's probe (ImporterPort.probe: title id, application id, kind, version, name), kept in files/library-cache.json by
@@ -143,7 +143,9 @@ final class LibraryScanner {
             File game = new File(entry.gameDir);
             if (DumpLayout.plainNsp(game)) directNsps.add(canonical(game.getPath()));
         }
-        for (File root : PeanutsPrefs.roots(ctx)) walk(root, sources, seen);
+        java.util.Set<File> builds = new java.util.HashSet<>();
+        for (String path : PeanutsPrefs.buildDirs(ctx)) builds.add(new File(path));
+        for (File root : PeanutsPrefs.roots(ctx)) walk(root, builds, sources, seen);
         // the user's own picks (the sheet's Choose… / Add…), probed like the scan's files
         for (Title t : groupPreview(sources)) {
             String up = PeanutsPrefs.chosenUpdate(ctx, t.titleId);
@@ -358,9 +360,9 @@ final class LibraryScanner {
 
     // ---- The walk ----
 
-    /** A root's dump folders and game files (LibraryWalk: two levels deep, mods left out); seen: the paths a root before took, which this one leaves */
-    private void walk(File root, List<Source> out, java.util.Set<String> seen) {
-        LibraryWalk.walk(root, 0, new LibraryWalk.Sink() {
+    /** A root's dump folders and game files (LibraryWalk: recursive, mods left out); seen: the paths a root before took, which this one leaves */
+    private void walk(File root, java.util.Set<File> builds, List<Source> out, java.util.Set<String> seen) {
+        if (!LibraryWalk.walk(root, builds, new LibraryWalk.Sink() {
             @Override public void dump(File d) { if (seen.add(d.getAbsolutePath())) out.addAll(LibraryScanner.this.dump(d)); }
             @Override public void file(File f) {
                 if (!seen.add(f.getAbsolutePath())) return;
@@ -368,7 +370,7 @@ final class LibraryScanner {
                 int dot = l.lastIndexOf('.');
                 if (dot > 0 && EXT.contains(l.substring(dot))) out.addAll(probe(f));
             }
-        });
+        })) Log.w("peanuts", "Library scan stopped at " + LibraryWalk.MAX_FOLDERS + " folders under " + root);
     }
 
     /** A dump folder: one base source (its updates are inside it, updates/<version>), version = the newest update's; with no update folder, the version its

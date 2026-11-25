@@ -39,7 +39,7 @@ import xml.etree.ElementTree as ET
 
 CTL = 'dev.peanuts.ctl.Command'
 NOT_THESE = {'dev.nxnative.android.peanuts', 'dev.nxnative.android.play', 'dev.bananative.android'}   # the player's apps: never driven by this check
-TESTS = 'Tests'   # the check's folder in the app's Build folder: <build folder>/Tests/<title ID>/<scenario>/... (the library walks two folders deep, so a check's
+TESTS = 'Tests'   # the check's folder in the app's Build folder: <build folder>/Tests/<title ID>/<scenario>/... (the library walks Build folders two levels deep, so a check's
                   # .nup files, four deeper, are never listed as a game; nor is it a <title ID>/pack the launcher looks for)
 POLL = 2.0
 CHECK_END = r'^\[pack\] [0-9-]+ [0-9:]+ check: '   # the line ReuseCheck.log writes when a full check ends (grep -E and re alike)
