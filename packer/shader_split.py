@@ -1701,7 +1701,7 @@ def zip_shaders(path, rel, names, out):
     with open(path, 'rb') as source, zipfile.ZipFile(source) as z:
         for nm in names:
             d = zip_member(z, nm); n = len(out)
-            scan_blob(d, f'/{rel}/{nm}', out)
+            if scan_blob(d, f'/{rel}/{nm}', out): continue
             if len(out) == n and d[:4] != b'MSHD' and b'\x91\x68\x86\x19' in d: out += glslc_shaders(d, f'/{rel}/{nm}', need=False)
 
 def pgdat_members(d, label):
@@ -4001,8 +4001,15 @@ NEST = 16   # archives in archives scan_blob opens (SARC, PlatinumGames' DAT): r
             # each counted by what it takes up in its archive, and left[1], what its Yaz0 members expand to. Counting a Yaz0 member by what it expands to in the first budget paid twice
             # for the same bytes, once for the member and once for its members (GitHub issue #640: Mario Kart 8 Deluxe's UI/<lang>/race.sarc, 204 KB, holds one layout archive
             # that expands 9 times, which then added up to 18 times the file)
+# A registered file reader may also recognize an in-memory archive member.
+# A claimed member, even a damaged one, must not reach the ZIP GLSLC fallback.
+BLOB_READERS = tuple(m.scan_blob for m in shader_readers.ORDER if hasattr(m, 'scan_blob'))
+
+
 def scan_blob(d, label, out, depth=0, left=None):
     if depth > NEST: red(f'{label}: archives nested more than {NEST} deep')
+    for reader in BLOB_READERS:
+        if reader(_SS, d, label, out): return True
     had = len(out)   # the shaders found before this blob: bigant_shaders reads it only when no reader below found one in it (the standalone SLCT scan included)
     if d[:8] == b'NNDXDHSC': out.append(nndx_shader(d, label)); return   # PEANUTS(upstream-candidate): a Level-5 single-stage object
     if d[:4] == b'SHN!': out.extend(shn_shaders(d, label)); return
