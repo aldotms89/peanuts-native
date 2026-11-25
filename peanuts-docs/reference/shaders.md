@@ -2391,3 +2391,11 @@ Finding, keying and translating shaders (`packer/shader_split.py`, `dmsh_build.p
 - **Fix:** at a sticky restart after a native crash `PackService` reads the abort message from the crash's tombstone (`BuildWatch.abortMessage`, field 14 of `tombstone.proto`), lowers the workers when it says out of memory or no memory, and writes the message into the step log. `ended with exit code -9` is a kill (`ID_KILLED`), and a step that fails as `ID_MEMORY` or `ID_KILLED` raises the level before Retry. The level halves the workers at most three times (`BuildMemory.plan`, never under one), and a step Android ends more than `MAX_STARTS` times still fails, so another native crash still stops the build.
 - **Check:** `python3 -m unittest packer/tests/test_android_exitnotice.py packer/tests/test_android_preparetext.py tests/test_build_queue.py` (with a JDK).
 - **Found on:** Batman: Arkham Asylum (`0100E870163CA000`, GitHub issues #2563 and #2600), Retroid Pocket 6 with 12 GB and 8 GB.
+
+<!-- PEANUTS(upstream-candidate) -->
+### Stored ZIP shader members with trailing alignment padding
+
+- **Symptom:** a stored ZIP member fails to open during shader splitting because the member's sizes differ.
+- **Cause:** the stored extent includes alignment bytes beyond the declared size. A size mismatch can also signal a Viper LZ4 member.
+- **Fix:** accept the declared-size prefix when its CRC matches the directory entry. Otherwise pass the stored bytes to the Viper decoder.
+- **Found on:** World War Z (`010099F013898000`).
