@@ -1,0 +1,9 @@
+# Fresh save through the menus and opening cutscene into Nova’s training stage. The route moves Nova left in the training room.
+# Measured on Android (AYN Thor, Turnip 27.0.0-R2, 2026-12-08). Frame 3600 was observed at 60.72 s and 60.71 s across two runs. Screenshots showed the training room at 46 s and movement by 58 s.
+android_save	new
+android_keys	f600:A*36/120,f2520:LRight~1.5,f3240:LLeft~1.5
+android_secs	78
+android_reach	3600@65
+android_window	46	24
+android_shots	41,46,58,70
+android_hang	20
