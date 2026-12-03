@@ -1,0 +1,44 @@
+# MARVEL Cosmic Invasion, SDK 20.5.15, Android bring-up profile.
+# Build and memory layout from profile_guess for update v131072.
+
+# ---- Identity ----
+title_id	010059D020C26000
+program_id	010059D020C26000
+
+# ---- App ----
+name	MARVEL Cosmic Invasion
+
+# ---- Versions ----
+build	v131072	1.0.2	main=d72df31ad403322f59be2886395e2489	sdk=190030518b5d64e5d87b84bc54661af9
+package	v131072
+shader_versions	v131072
+
+# ---- Files ----
+# not loaded, main takes nothing from them the host does not supply: subsdk0 (NintendoSDK_Vulkan), subsdk1 (NintendoSDK_OpenGL)
+modules	main sdk
+romfs_marker	Content/Videos/MCI_IntroAnimation.ogv
+zip_store	.bank:.dat:.nro:.ogv
+
+# ---- Memory ----
+# the NPDM declares 16 MB of system resource (virtual address memory) and main never sets a heap: a 5 GB block with a 4.375 GB alias region, where the game maps its memory itself
+# guess: values from the provisional profile.
+mem_reserve	0x140000000
+# guess: values from the provisional profile.
+mem_alias	0x118000000
+# guess: values from the provisional profile.
+mem_stack	0x10000000
+# guess: values from the provisional profile.
+app_pool	0xCD500000
+# the NPDM declares 16 MB of system resource
+sys_resource	0x1000000
+# Leave room in the alias region for NativeAOT's 1.5 GiB GC reservation and smaller runtime allocations.
+stdalloc_cap	0xa0000000
+
+# ---- Runtime ----
+# The SDL GPU Vulkan backend avoids the OpenGL present-thread command queue during startup content loading.
+guest_vulkan	d72df31ad403322f59be2886395e2489
+game_env	DOTNET_GCRegionRange=60000000 FNA3D_FORCE_DRIVER=Vulkan
+
+# ---- Shader split ----
+shader_groups	/Content/=content /nro/=nro /.nrr/=nrr /icu/=icu
+shader_note	MARVEL Cosmic Invasion has no NVN shaders (MojoShader generates SPIR-V at runtime for SDL GPU).
