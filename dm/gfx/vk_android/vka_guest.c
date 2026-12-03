@@ -226,10 +226,12 @@ static int swap_window(GSwap *s) {
     VkSwapchainCreateInfoKHR ci = s->ci;
     ci.surface = s->surf->real; ci.oldSwapchain = VK_NULL_HANDLE; ci.minImageCount = s->want_min;
     ci.imageUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    ci.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     uint32_t least = 1;   // the fewest images worth asking Android for
     if (last_physical) {   // Android lists IDENTITY / rotations and OPAQUE / INHERIT; a Switch game may ask for a transform or alpha the Android surface lacks
         VkSurfaceCapabilitiesKHR caps;
         if (real_vkGetPhysicalDeviceSurfaceCapabilitiesKHR(last_physical, ci.surface, &caps) == VK_SUCCESS) {
+            // Use the native presenter's compositor rotation path. The copy keeps the guest's extent and orientation.
             if (!(caps.supportedTransforms & ci.preTransform)) ci.preTransform = caps.currentTransform;
             if (!(caps.supportedCompositeAlpha & ci.compositeAlpha))
                 ci.compositeAlpha = caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR ? VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR : VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;
@@ -371,6 +373,10 @@ static void guest_vkGetDeviceQueue(VkDevice d, uint32_t family, uint32_t index, 
     if (g && surf_window(g) && vka_guest_begin_wsi(g->epoch)) { VkSurfaceKHR rs = g->real; r = real_##name args; vka_guest_end_wsi(); } \
     pthread_mutex_unlock(&present_mu); return r; }
 SURFACE_QUERY(vkGetPhysicalDeviceSurfaceSupportKHR, (VkPhysicalDevice d, uint32_t queue, VkSurfaceKHR s, VkBool32 *out), (d, queue, rs, out))
+SURFACE_QUERY(vkGetPhysicalDeviceSurfaceFormatsKHR, (VkPhysicalDevice d, VkSurfaceKHR s, uint32_t *n, VkSurfaceFormatKHR *out), (d, rs, n, out))
+SURFACE_QUERY(vkGetPhysicalDeviceSurfacePresentModesKHR, (VkPhysicalDevice d, VkSurfaceKHR s, uint32_t *n, VkPresentModeKHR *out), (d, rs, n, out))
+#undef SURFACE_QUERY
+
 // A guest may ask for the surface's minimum image count, yet size its per-frame arrays for 3 and index them with the acquired image index.
 // Android 15 and later surfaces report a minimum of 4 (Qualcomm's driver and Turnip alike); image 3 then reads past those arrays. The guest's
 // images are this file's own (GSwap, handed out in turn), so the guest is told a minimum of at most 3, what Android 13 reports
@@ -383,11 +389,13 @@ static VkResult guest_vkGetPhysicalDeviceSurfaceCapabilitiesKHR(VkPhysicalDevice
         static int told; if (!told++) VLOG("guest surface caps for the guest: images from 3 (Android %u)", out->minImageCount);
         out->minImageCount = 3;
     }
+    if (r == VK_SUCCESS) {
+        // VI exposes a logical display. Android owns the physical panel transform.
+        out->currentTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+        out->supportedTransforms = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+    }
     return r;
 }
-SURFACE_QUERY(vkGetPhysicalDeviceSurfaceFormatsKHR, (VkPhysicalDevice d, VkSurfaceKHR s, uint32_t *n, VkSurfaceFormatKHR *out), (d, rs, n, out))
-SURFACE_QUERY(vkGetPhysicalDeviceSurfacePresentModesKHR, (VkPhysicalDevice d, VkSurfaceKHR s, uint32_t *n, VkPresentModeKHR *out), (d, rs, n, out))
-#undef SURFACE_QUERY
 
 // A real image for s on the current window, made again if the window changed. idx: the real index. sem / fence: what the acquire signals.
 // VK_NOT_READY: no window now (the caller waits). Called without present_mu, takes it to (re)make the swapchain
