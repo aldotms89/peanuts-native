@@ -253,6 +253,11 @@ The guest address space, heaps, pools, virtual address memory and the allocators
 - **Found on:** [Absolum](../../dm/games/0100A83022A22000/README.md) (.NET NativeAOT on SDK 18.3.2).
 - **Check:** boot once on the Mac with a 64 GB alias region (`mem_reserve 0x1030000000`, `mem_alias 0x1008000000`) and probe `VammManager::AllocateAddressRegion`'s success path (`sdk+0x13bf8c`: x21 size, x22 address) with `DM_SVC=1`'s map log.
 
+Profile `game_env` values are also installed through the SDK environment
+setter after libc startup and through SDL's setter after module initialization,
+when the guest exports those functions. This lets libraries that maintain a
+separate environment see settings such as FNA3D's driver selection.
+
 ### A 62 GB page allocator behind `nu::VirtualAllocHook`
 
 - **Symptom:** the game aborts in its static initialisers, before `nnMain`, when its own 62 GB address region fails (`main+0x37c9bd0`, `AllocateAddressRegion(&p, 0xf80000000)` at `main+0x37c9a5c`).
