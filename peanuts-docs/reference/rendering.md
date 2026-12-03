@@ -1574,6 +1574,13 @@ The Vulkan layer (`engine/gfx/vk/hle_vk.m`) was written for Hades; Super Mario G
 <!-- the guest Vulkan pass-through (engine/gfx/vk_android/vka_guest.c), first run with Hades on Turnip -->
 A game that renders with Vulkan (a profile's `guest_vulkan` or `guest_spirv` row) calls the phone's own Vulkan loader and driver through `vka_guest.c`; the host wraps only the window, the swapchain, the calls that reach the driver's compiler, and the few calls below. Each entry was found on [Hades](../../games/0100535012974000/README.md) on an AYN Thor with Turnip.
 
+### Sideways guest Vulkan presentation
+
+- **Symptom:** The game renders at 1920×1080, but the picture is sideways and appears cropped even with the full VI source rectangle.
+- **Cause:** The VI surface forwarded Android's panel transform to the guest. SDL used that transform as the swapchain's pre-transform while drawing in logical window coordinates.
+- **Fix:** The guest VI surface advertises identity and preserves the logical extent. The underlying Android swapchain prefers identity, as in the native presenter's compositor rotation path, so the full-frame copy stays in window coordinates.
+- **Found on:** MARVEL Cosmic Invasion v131072 on an AYN Thor (Adreno 740, Android 13). The picture was upright in landscape at 60 fps on Turnip T30 for 10 minutes and on the Qualcomm system driver for 5 minutes. Hades and window recreation still need checking.
+
 ### A fourth swapchain image on Android (guest Vulkan)
 
 - **Symptom:** `CRASH` in `libvulkan_freedreno.so` `vkResetCommandPool` after the first three presents; the pool handle is a command buffer, or garbage.
