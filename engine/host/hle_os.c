@@ -155,6 +155,29 @@ static void game_env_init(void) {
     else free(s);   // no accepted entry points into the copy
 }
 static const char *const *game_env(void) { static pthread_once_t once = PTHREAD_ONCE_INIT; pthread_once(&once, game_env_init); return g_env_kv; }
+// SDL3 can snapshot the SDK's environ or keep an environment of its own.
+void dm_game_env_seed(int sdl) {
+    const char *const *entries = game_env();
+    if (!*entries) return;
+    int (*set)(const char *, const char *, int) = guest_sym(sdl ? "SDL_setenv_unsafe" : "setenv");
+    if (sdl && !set) set = guest_sym("SDL_setenv");
+    const char *(*get)(const char *) = guest_sym(sdl ? "SDL_getenv" : "getenv");
+    const char *api = sdl ? "SDL_getenv" : "SDK getenv";
+    if (!set && !get) return;
+    for (const char *const *p = entries; *p; p++) {
+        const char *eq = strchr(*p, '=');
+        char *key = strndup(*p, (size_t)(eq - *p));
+        if (!key) die("game_env key allocation failed");
+        if (set && set(key, eq + 1, 0) != 0)
+            LOG("[RED] game environment: could not seed %s for %s", key, api);
+        if (get) {
+            const char *value = get(key);
+            LOG("game environment: %s(%s) = %s", api, key, value ? value : "(unset)");
+        }
+        free(key);
+    }
+}
+
 HLE_FORCE("getenv", "the game profile's game_env answers its names; the SDK's own getenv (an empty environ on Horizon) the rest", char *, g_getenv, const char *name) {
     static char *(*orig)(const char *);
     size_t n = name ? strlen(name) : 0;

@@ -260,6 +260,13 @@ The guest address space, heaps, pools, virtual address memory and the allocators
 - **Found on:** [Absolum](../../games/0100A83022A22000/README.md) (.NET NativeAOT on SDK 18.3.2).
 - **Check:** boot once on the Mac with a 64 GB alias region (`mem_reserve 0x1030000000`, `mem_alias 0x1008000000`) and probe `VammManager::AllocateAddressRegion`'s success path (`sdk+0x13bf8c`: x21 size, x22 address) with `DM_SVC=1`'s map log.
 
+### SDL misses the profile's driver selection
+
+- **Symptom:** FNA3D can miss the profile's `FNA3D_FORCE_DRIVER=Vulkan` setting even when the guest's `getenv` hook returns it.
+- **Cause:** SDL can copy the SDK environment during startup or keep its own environment. The hook alone populates neither.
+- **Fix:** `dm_game_env_seed` sets the profile's `game_env` entries through the SDK after libc startup, before module constructors, and through SDL after they run. Both setters leave existing values in place.
+- **Found on:** MARVEL Cosmic Invasion v131072 on an AYN Thor. The game logged `SDL_GPU Driver: Vulkan`.
+
 ### A 62 GB page allocator behind `nu::VirtualAllocHook`
 
 - **Symptom:** the game aborts in its static initialisers, before `nnMain`, when its own 62 GB address region fails (`main+0x37c9bd0`, `AllocateAddressRegion(&p, 0xf80000000)` at `main+0x37c9a5c`).
