@@ -9,7 +9,7 @@ SINGLE_STAGE = ('#SDC@',)
 
 
 def takes(ss, path, rel, head, args):
-    if len(args) != 2 or len(head) < 16 or head[12:16] != MAGICS[0][1]:
+    if len(args) != 2 or len(head) < 16:
         return False
     blocks, entries, packed = struct.unpack_from('<3I', head)
     return 0 < blocks <= entries and packed >= 8
@@ -40,7 +40,7 @@ def sdc_zlib_header(d, offset):
 
 def sdc_header(d):
     """Recognize an untagged cache by its counts and a zlib stream at an indexed boundary."""
-    if len(d) < 44 or d[12:16] != MAGICS[0][1]:  # fixed header, one descriptor, one entry, empty zlib stream
+    if len(d) < 44:  # fixed header, one descriptor, one entry, empty zlib stream
         return None
     blocks, entries, packed = struct.unpack_from('<3I', d)
     payload = len(d) - packed

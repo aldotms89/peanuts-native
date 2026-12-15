@@ -68,6 +68,17 @@ class SaberCache(unittest.TestCase):
             path.write_bytes(struct.pack('<4I', 1, 1, 8, 1) + bytes(40))
             self.assertEqual(ss.scan_file((str(path), path.name))[1], {})
 
+    def test_zip_cache_with_other_header_word(self):
+        gfx, ctl, code = nvn_record()
+        data = bytearray(cache([[(gfx, b'')]]))
+        struct.pack_into('<I', data, 12, 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'initial.pak'
+            path.write_bytes(vzip([member('[project]/prebuild/nx64/base.sdc', data, chain=False)]))
+            jobs, _ = ss.zip_jobs([(str(path), path.name)], parts=1)
+            _, keys, _, _ = ss.scan_file(jobs[0])
+        self.assertEqual(list(keys), [ss.skey(ctl, code)])
+
     def test_corrupt_cache_is_skipped_without_losing_other_zip_members(self):
         gfx, ctl, code = nvn_record()
         compute, _, _ = nvn_record(compute=True)
