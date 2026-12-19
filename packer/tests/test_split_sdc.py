@@ -1,4 +1,4 @@
-"""PEANUTS(upstream-candidate): synthetic Saber cache and ZIP tests."""
+"""synthetic Saber cache and ZIP tests."""
 import contextlib
 import io
 import struct
