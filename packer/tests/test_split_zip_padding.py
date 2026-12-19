@@ -1,4 +1,4 @@
-# PEANUTS(upstream-candidate): Exercise the stored-member padding and Viper fallback.
+# Exercise the stored-member padding and Viper fallback.
 import io
 import struct
 import unittest

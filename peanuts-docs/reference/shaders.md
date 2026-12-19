@@ -2392,7 +2392,6 @@ Finding, keying and translating shaders (`packer/shader_split.py`, `dmsh_build.p
 - **Check:** `python3 -m unittest packer/tests/test_android_exitnotice.py packer/tests/test_android_preparetext.py tests/test_build_queue.py` (with a JDK).
 - **Found on:** Batman: Arkham Asylum (`0100E870163CA000`, GitHub issues #2563 and #2600), Retroid Pocket 6 with 12 GB and 8 GB.
 
-<!-- PEANUTS(upstream-candidate) -->
 ### Stored ZIP shader members with trailing alignment padding
 
 - **Symptom:** a stored ZIP member fails to open during shader splitting because the member's sizes differ.

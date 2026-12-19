@@ -1592,7 +1592,6 @@ VZIP = b'VZIP'   # Star Fox's data.zip: a zip archive behind the engine's own 18
 VIPER_GLSLC = b'\x91\x68\x86\x19'
 VIPER_CHUNK = 0x10000
 
-# PEANUTS begin(upstream-candidate): share the raw stored-member read with the ZIP padding probe.
 def zip_stored_bytes(z, info):
     z.fp.seek(info.header_offset); h = z.fp.read(30)
     if len(h) != 30 or h[:4] != ZIP: red(f'{z.filename or "zip"}/{info.filename}: no local header at {info.header_offset:#x}')
@@ -1601,15 +1600,14 @@ def zip_stored_bytes(z, info):
     data = z.fp.read(info.compress_size)
     if len(data) != info.compress_size: red(f'{info.filename}: truncated stored ZIP member')
     return data
-# PEANUTS end(upstream-candidate)
 
 
-def viper_zip_member(d, info):   # PEANUTS(upstream-candidate): its caller supplies the stored bytes.
+def viper_zip_member(d, info):   # its caller supplies the stored bytes.
     """A member of Star Fox's data.zip (its engine's vfs.zip.c): the central directory calls it stored, but a member whose size on disk differs from its file size is a chain of 64 KB chunks,
     each a u32 length and an LZ4 block of that length, compressed against the previous chunk's output as its dictionary (a chunk whose length equals what is left is stored raw).
     The CRC the directory keeps is the decoded data's, so zipfile's own read stops on it; 114,154 members, 33 GB, all check"""
     import lz4.block
-    u = info.file_size   # PEANUTS(upstream-candidate): Decode the bytes already read by the caller.
+    u = info.file_size   # Decode the bytes already read by the caller.
     out, off = bytearray(), 0
     while off + 4 <= len(d) and len(out) < u:
         n = struct.unpack_from('<I', d, off)[0]; off += 4; want = min(VIPER_CHUNK, u - len(out))
