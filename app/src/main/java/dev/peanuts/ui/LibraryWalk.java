@@ -25,7 +25,7 @@ final class LibraryWalk {
         this.out = out;
     }
 
-    // PEANUTS(upstream-candidate): bound recursive scans and skip large shared-storage trees at the root.
+    // bound recursive scans and skip large shared-storage trees at the root.
     private static final int MAX_DEPTH = 12;
     private static final Set<String> STORAGE_FOLDERS = Set.of("Android", "DCIM");
 
@@ -51,7 +51,7 @@ final class LibraryWalk {
             String n = f.getName();
             if (n.startsWith(".") || n.endsWith("-work")) continue;
             if (f.isDirectory()) {
-                // PEANUTS(upstream-candidate): keep nested collections searchable and skip directory symlink loops.
+                // keep nested collections searchable and skip directory symlink loops.
                 if (depth >= limit || builds.contains(f) || (depth == 0 && STORAGE_FOLDERS.contains(n)) || Files.isSymbolicLink(f.toPath())) continue;
                 if (MOD_FOLDERS.contains(n.toLowerCase(Locale.ROOT))) continue;
                 if (remaining == 0) return false;
