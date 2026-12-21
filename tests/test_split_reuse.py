@@ -257,6 +257,17 @@ class SplitReuse(unittest.TestCase):
         finally: del os.environ['PN_REUSE_DIR']
         self.assertEqual(len(set(parts)), 3, parts)
 
+    def test_sdc_cache_in_nup_with_other_header_word(self):
+        import zlib
+        ctl, code = vs(7)
+        record = struct.pack('<4Q', 32, len(ctl), len(code), 32 + len(ctl)) + ctl + code
+        packed = zlib.compress(record)
+        data = struct.pack('<4I2I3I', 1, 1, len(packed), 2, len(packed), 1, 1, len(record), 0) + packed
+        nup = self.nup(dict(self.files, **{'Shader/common_nx64_base.sdc': data}))
+        out, _, log = self.split(nup, 'sdc', reuse=False)
+        self.assertNotIn('[RED]', log)
+        self.assertIn(ss.skey(ctl, code).encode(), (out / TABLES[0]).read_bytes())
+
     def test_a_decode_that_failed_once_is_not_kept(self):
         # a size-prefixed container (HAL's .cmp: shader_split.py unsized) whose LZ4 frame the decoder could not open this once (no memory): the file is
         # unreadable for this split, never a result to keep, and the next split reads its shaders. The stand-in lz4 undoes a XOR, or fails as asked

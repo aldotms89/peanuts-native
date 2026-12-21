@@ -1,5 +1,4 @@
 """Saber Swarm indexed shader caches, loose or inside archives (World War Z)."""
-import os
 import struct
 import zlib
 
@@ -17,9 +16,9 @@ def takes(ss, path, rel, head, args):
 
 def scan(ss, path, rel, head, args, found, trees):
     blocks, entries, packed = struct.unpack_from('<3I', head)
-    if 16 + 8 * blocks + 12 * entries + packed > os.path.getsize(path):
+    if 16 + 8 * blocks + 12 * entries + packed > ss.os.path.getsize(path):
         return None
-    with open(path, 'rb') as f:
+    with ss.open(path, 'rb') as f:
         if not scan_blob(ss, f.read(), '/' + rel, found):
             return None
     return rel, ss.uniq_keys(found), ss.var_pairs(found), trees
