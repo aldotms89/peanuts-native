@@ -500,6 +500,11 @@ def dump_modules(g, exe):
     """The profile's modules that a dump loads. All of them, unless the profile registers builds with different module sets (Mario Kart World: 1.8.0 has a subsdk1 that 1.0.0 lacks):
     then the modules of the build row the dump matches (the modules that row names are all there, with its build IDs, and the others are not)"""
     mods = g.words('modules'); have = [m for m in mods if (exe / m).is_file()]
+    # A row that names fewer modules than the dump has, all of them with this dump's build IDs, is the build: an update can renumber the subsdks, so a module
+    # the row does not name is another module under the same name (Absolum 1.23 has the movie module as subsdk0, which 1.1.x has as NVIDIA's Vulkan driver)
+    for row in g.builds().values():
+        want = [m for m in mods if m in row]
+        if want and len(want) < len(mods) and len(want) < len(have) and all(m in have and nso_build_id(exe / m) == row[m] for m in want): return want
     if len(have) == len(mods): return mods
     for row in g.builds().values():
         want = [m for m in mods if m in row]

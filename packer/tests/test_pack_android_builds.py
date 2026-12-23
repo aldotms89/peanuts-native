@@ -48,6 +48,19 @@ class DumpModules(unittest.TestCase):
     def test_build_with_one_module_less(self):
         self.assertEqual(pa.dump_modules(self.G, self.exefs({'main': A, 'subsdk0': B, 'sdk': C})), ['main', 'subsdk0', 'sdk'])
 
+    def test_row_with_fewer_modules_than_the_dump_has(self):   # a module the row does not name is another one under that name (Absolum 1.1.x's subsdk0 is a driver)
+        g = Profile('main subsdk0 subsdk2 sdk', {'v1': {'display': '1.1.x', 'main': A, 'subsdk2': B, 'sdk': C}, 'v2': {'display': '1.23', 'main': D, 'subsdk0': B, 'sdk': A}})
+        self.assertEqual(pa.dump_modules(g, self.exefs({'main': A, 'subsdk0': D, 'subsdk2': B, 'sdk': C})), ['main', 'subsdk2', 'sdk'])
+
+    def test_renumbered_build_takes_its_own_row(self):
+        g = Profile('main subsdk0 subsdk2 sdk', {'v1': {'display': '1.1.x', 'main': A, 'subsdk2': B, 'sdk': C}, 'v2': {'display': '1.23', 'main': D, 'subsdk0': B, 'sdk': A}})
+        self.assertEqual(pa.dump_modules(g, self.exefs({'main': D, 'subsdk0': B, 'sdk': A})), ['main', 'subsdk0', 'sdk'])
+
+    def test_equal_counts_are_unchanged(self):
+        g = Profile('main subsdk0 sdk', {'v1': {'display': '1', 'main': A, 'subsdk0': B, 'sdk': C}, 'v2': {'display': '2', 'main': D, 'subsdk0': C, 'sdk': A}})
+        self.assertEqual(pa.dump_modules(g, self.exefs({'main': D, 'subsdk0': C, 'sdk': A})), ['main', 'subsdk0', 'sdk'])
+        self.assertEqual(pa.dump_modules(g, self.exefs({'main': A, 'subsdk0': D, 'sdk': C})), ['main', 'subsdk0', 'sdk'])   # ids of no row
+
     def test_unregistered_set_takes_the_modules_there(self):
         self.assertEqual(pa.dump_modules(self.G, self.exefs({'main': A, 'subsdk0': D, 'sdk': C})), ['main', 'subsdk0', 'sdk'])   # ids of no row: Try anyway
 
